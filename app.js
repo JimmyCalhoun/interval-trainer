@@ -2,7 +2,7 @@ import {
   MIN_NOTE, MAX_NOTE, INTERVALS, loadSettings, saveSettings, noteName,
   midiForFrequency, centsFromTarget, generateExercises, chooseExercise, HoldTracker,
 } from "./lib/music.js";
-import { PracticeAudio, microphoneError } from "./lib/audio.js?v=diagnostics-1";
+import { PracticeAudio, microphoneError } from "./lib/audio.js?v=quiet-voice-1";
 
 const $ = (id) => document.getElementById(id);
 // Accessing localStorage itself can throw in privacy-restricted contexts.
@@ -135,6 +135,7 @@ function clearPitch(message, caption, state = "idle") {
   $("detected-note").textContent = "—";
   $("frequency").textContent = "Waiting for your voice";
   $("needle").hidden = true;
+  $("pitch-meter").dataset.hasPitch = "false";
   $("pitch-meter").setAttribute("aria-valuenow", "0");
   $("pitch-meter").setAttribute("aria-valuetext", "No pitch detected");
   setGuidance(message);
@@ -234,7 +235,12 @@ function onPitch(pitch, time) {
   phase = "listening";
   $("input-state").textContent = "LISTENING ON DEVICE";
   if (!pitch) {
-    clearPitch("Sing your target", "Use a steady vowel, like “ah”");
+    const quiet = audio.detectorOutcome === "below noise floor";
+    clearPitch(
+      quiet ? "Input too quiet" : "Pitch not clear",
+      quiet ? "Sing comfortably near the mic" : "Use a steady vowel, like “ah”",
+      "no-pitch",
+    );
     return;
   }
   const cents = centsFromTarget(pitch.frequency, exercise.target);
@@ -244,6 +250,7 @@ function onPitch(pitch, time) {
   $("detected-note").textContent = noteName(Math.round(midiForFrequency(pitch.frequency)));
   $("frequency").textContent = `${pitch.frequency.toFixed(1)} Hz`;
   $("needle").hidden = false;
+  $("pitch-meter").dataset.hasPitch = "true";
   $("needle").style.left = `${50 + Math.max(-600, Math.min(600, cents)) / 12}%`;
   $("pitch-meter").setAttribute("aria-valuenow", Math.round(Math.max(-600, Math.min(600, cents))));
   $("pitch-meter").setAttribute("aria-valuetext", `${Math.round(Math.abs(cents))} cents ${cents < 0 ? "below" : "above"} target`);

@@ -129,8 +129,12 @@ select { width: 100%; padding: 11px 9px; color: var(--text); background: #101a33
 .tolerance-zone { position: absolute; left: 47.9167%; width: 4.1667%; height: 100%; background: #4ecdc433; }
 .center-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; left: calc(50% - 1px); background: var(--success); border-radius: 2px; opacity: .8; }
 .needle { position: absolute; left: 50%; top: -5px; bottom: -5px; width: 4px; border-radius: 2px; background: white; box-shadow: 0 0 10px #ffffff55; transform: translateX(-50%); transition: left .07s linear; }
+.pitch-meter:not([data-has-pitch="true"]) { background: #2e354d; }
+.pitch-meter:not([data-has-pitch="true"]) .center-mark,
+.pitch-meter:not([data-has-pitch="true"]) .tolerance-zone { visibility: hidden; }
 .meter-labels { display: flex; justify-content: space-between; font-size: 7px; letter-spacing: .8px; color: var(--muted); margin: 10px 0 19px; }
 .meter-labels span:nth-child(2) { color: var(--success); }
+.pitch-meter:not([data-has-pitch="true"]) + .meter-labels span:nth-child(2) { color: var(--muted); }
 .hold-row { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; color: var(--muted); margin-bottom: 8px; }
 .hold-track { height: 4px; background: #ffffff0c; border-radius: 3px; overflow: hidden; }
 .hold-track > span { display: block; height: 100%; width: 0; background: var(--success); }

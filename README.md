@@ -33,6 +33,8 @@ Organ samples are bundled with the app and loaded from the same origin, only whe
 
 The analyser pipeline follows [harmony-trainer](https://github.com/JimmyCalhoun/harmony-trainer)'s Web Audio approach: unprocessed microphone input, 4096-sample frames, energy/periodicity rejection, and sub-sample pitch refinement. The detector here uses a downsampled YIN normalized difference with reusable buffers and runs at most 25 times/second, rather than calculating all autocorrelation lags on every animation frame.
 
+The minimum processed RMS is **0.003** (previously 0.012) to accommodate quieter microphone input; periodicity and frequency checks remain unchanged. **Input too quiet** distinguishes input below that floor from **Pitch not clear**. Without an accepted pitch the meter is neutral and its fixed center/tolerance cues disappear, rather than looking in tune. The target note stays visible; sing comfortably, not louder to force detection.
+
 This is a monophonic practice aid, not a medical/voice assessment tool. Quiet sustained singing works best. Noise, multiple voices, breathy sounds, missing fundamentals, and room echo can cause missed notes or octave errors. The supported exercise range is C2–C6; pitch detection accepts roughly 60–1200 Hz. Sing comfortably and stop if your voice hurts. Permission, unavailable-input, disconnected-device, and interrupted-audio errors are shown in the app.
 
 Desktop Chromium is the primary target. Safari uses gesture-initiated audio startup, but actual iOS microphone/device behavior should be checked on an iPhone/iPad before relying on it. Automated synthetic signals cannot replace a real singing/headphone check.
@@ -48,13 +50,15 @@ npm test
 
 Tests use only Node's built-in runner. They cover legal exercise generation, all interval distances, quality/direction filtering, impossible settings, persistence failures, absolute target guidance, continuous hold timing, and synthetic pitch signals across the supported range at common sample rates.
 
+Quiet-voice regressions cover C2–C6 at 44.1/48/96 kHz with modest noise, plus nonperiodic noise above the new input floor and unchanged playback exclusion. These controlled inputs do not establish performance with all real microphones or background sounds.
+
 Organ checks additionally cover bundled asset hashes/loop boundaries, actual sample pitch across C2–C6 and loop wraps, extended playback suppression, explicit loading errors, canceled downloads/replay, and the unchanged Original tone fallback.
 
 ## On-device microphone diagnostics
 
 Expand **Microphone diagnostics**, start practice, and sing after the reference ends. The panel reports raw RMS/peak, detector RMS and rejection reason, context/track state, sample rates/channels, frame count/age, and playback-gate deltas. It refreshes twice per second while expanded, independently of the pitch animation loop, so stalled frames remain visible. A stopped session retains only its numeric snapshot and stop reason, not audio samples.
 
-For a phone listening failure, wait five seconds after the reference and share the panel values or a screenshot while singing, plus the exact iOS version. Increasing frames with zero input, weak input below the unchanged 0.012 detector floor, and strong input rejected for periodicity can be distinguished without guessing a fix. A negative frame gate delta means that frame was still excluded from scoring. Context/track state and last-stop reason help explain interrupted sessions. This panel makes **no capture, threshold, graph, or scoring changes**; it records/uploads no audio and exposes no device IDs.
+For a phone listening failure, wait five seconds after the reference and share the panel values or a screenshot while singing, plus the exact iOS version. Increasing frames with zero input, weak input below the 0.003 detector floor, and strong input rejected for periodicity can be distinguished without guessing a fix. A negative frame gate delta means that frame was still excluded from scoring. Context/track state and last-stop reason help explain interrupted sessions. The panel only reports numeric state; it records/uploads no audio and exposes no device IDs.
 
 ## GitHub Pages
 

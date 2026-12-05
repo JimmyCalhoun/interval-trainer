@@ -4,12 +4,52 @@ import { performance } from "node:perf_hooks";
 import { PitchEstimator } from "../lib/pitch.js";
 import { frequencyForNote, centsFromTarget } from "../lib/music.js";
 
-function signal(frequency, sampleRate, { amplitude = 0.3, harmonic = false, detune = 0 } = {}) {
+function signal(frequency, sampleRate, { amplitude = 0.3, harmonic = false, detune = 0, noise = 0 } = {}) {
+  let seed = 731;
   return Float32Array.from({ length: 4096 }, (_, index) => {
     const phase = 2 * Math.PI * frequency * 2 ** (detune / 1200) * index / sampleRate + 0.31;
-    return amplitude * (Math.sin(phase) + (harmonic ? 1.4 * Math.sin(2 * phase) + 0.4 * Math.sin(3 * phase) : 0));
+    let value = amplitude * (Math.sin(phase) + (harmonic ? 1.4 * Math.sin(2 * phase) + 0.4 * Math.sin(3 * phase) : 0));
+    if (noise) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      value += (seed / 2 ** 32 - 0.5) * noise * 2;
+    }
+    return value;
   });
 }
+
+test("quiet voiced input with modest noise stays tuned across C2–C6 at common sample rates", () => {
+  const detector = new PitchEstimator();
+  for (const sampleRate of [44100, 48000, 96000]) {
+    for (let midi = 36; midi <= 84; midi += 1) {
+      for (const harmonic of [false, true]) {
+        const pitch = detector.detect(signal(frequencyForNote(midi), sampleRate, {
+          amplitude: 0.005, harmonic, noise: 0.001,
+        }), sampleRate);
+        assert.ok(pitch, `Quiet note ${midi} at ${sampleRate}Hz, harmonic=${harmonic}`);
+        assert.ok(pitch.rms < 0.012, "Fixture must be below the previous input floor");
+        assert.ok(Math.abs(centsFromTarget(pitch.frequency, midi)) < 10);
+      }
+    }
+  }
+});
+
+test("lower RMS floor still rejects nonperiodic noise above the input gate", () => {
+  const detector = new PitchEstimator();
+  for (const sampleRate of [44100, 48000, 96000]) {
+    for (const amplitude of [0.02, 0.08]) {
+      for (let seed = 1; seed <= 20; seed += 1) {
+        let state = seed;
+        const noise = Float32Array.from({ length: 4096 }, () => {
+          state = (state * 1664525 + 1013904223) >>> 0;
+          return (state / 2 ** 32 - 0.5) * amplitude * 2;
+        });
+        assert.equal(detector.detect(noise, sampleRate), null);
+        assert.ok(detector.diagnostics.rms > detector.rmsThreshold);
+        assert.equal(detector.diagnostics.reason, "no reliable periodicity");
+      }
+    }
+  }
+});
 
 for (const sampleRate of [44100, 48000, 96000]) {
   test(`synthetic singing across C2–C6 at ${sampleRate}Hz, including strong harmonics`, () => {
@@ -40,7 +80,7 @@ test("silence, DC offset, quiet input, and nonperiodic noise do not produce note
 
 test("diagnostic rejection reasons distinguish quiet input, unreliable periodicity, and valid pitch", () => {
   const detector = new PitchEstimator();
-  assert.equal(detector.detect(signal(220, 48000, { amplitude: 0.01 }), 48000), null);
+  assert.equal(detector.detect(signal(220, 48000, { amplitude: 0.002 }), 48000), null);
   assert.equal(detector.diagnostics.reason, "below noise floor");
   assert.ok(detector.diagnostics.rms < detector.rmsThreshold);
   const samples = signal(220, 48000);
