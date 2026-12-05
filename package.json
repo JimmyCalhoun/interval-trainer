@@ -1,0 +1,13 @@
+{
+  "name": "interval-trainer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-only interval singing practice with on-device pitch feedback.",
+  "scripts": {
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "test": "node --test",
+    "check": "node --check app.js && node --check lib/music.js && node --check lib/pitch.js && node --check lib/audio.js"
+  },
+  "engines": { "node": ">=20" }
+}

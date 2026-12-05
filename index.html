@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="description" content="Train your ear and voice with interval singing exercises and private, real-time pitch feedback.">
+  <title>Interval Trainer — Find your next note</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2316213e'/%3E%3Cpath d='M18 42V24m14 26V14m14 22V24' stroke='%234ecdc4' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#practice">Skip to practice</a>
+  <div class="shell">
+    <header class="masthead">
+      <a class="brand" href="./" aria-label="Interval Trainer home">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>interval<span class="brand-light">trainer</span><small>EAR + VOICE PRACTICE</small></span>
+      </a>
+      <span class="privacy-badge"><span aria-hidden="true">●</span> On-device. Always private.</span>
+    </header>
+
+    <div class="intro">
+      <p class="eyebrow">A LITTLE PRACTICE. A BETTER EAR.</p>
+      <h1>Find your next note.</h1>
+      <p>Listen to a note. Sing the interval. Let your voice find the way.</p>
+    </div>
+
+    <main class="workspace">
+      <aside class="card settings-card" aria-labelledby="settings-heading">
+        <details id="settings-disclosure" open>
+        <summary class="card-heading"><h2 id="settings-heading">Your practice<small id="settings-summary"></small></h2><span class="small-tag" id="saved-label">SAVED LOCALLY</span></summary>
+        <form id="settings-form">
+          <fieldset id="settings-fields">
+            <legend class="sr-only">Practice settings</legend>
+            <section class="setting-section">
+              <h3>Vocal range</h3>
+              <p class="field-help">Both notes stay in your comfortable range.</p>
+              <div class="range-fields">
+                <label for="lower">Lowest note<select id="lower" name="lower"></select></label>
+                <span aria-hidden="true">—</span>
+                <label for="upper">Highest note<select id="upper" name="upper"></select></label>
+              </div>
+              <p class="field-help range-caption">C4 is middle C · available C2–C6</p>
+            </section>
+
+            <fieldset class="setting-section choice-fieldset">
+              <legend>Direction</legend>
+              <div class="segmented three">
+                <label><input type="radio" name="direction" value="above"><span>↗ Above</span></label>
+                <label><input type="radio" name="direction" value="below"><span>↘ Below</span></label>
+                <label><input type="radio" name="direction" value="both"><span>↕ Both</span></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="setting-section choice-fieldset">
+              <legend>Interval quality</legend>
+              <div class="segmented two">
+                <label><input type="radio" name="quality" value="major"><span>Major only</span></label>
+                <label><input type="radio" name="quality" value="both"><span>Major + minor</span></label>
+              </div>
+              <p class="field-help">Applies to seconds, thirds, sixths &amp; sevenths.</p>
+            </fieldset>
+
+            <fieldset class="setting-section choice-fieldset">
+              <legend>Intervals to practice</legend>
+              <div class="interval-options" id="interval-options"></div>
+              <p class="field-help">Perfect intervals and the tritone are independent of quality.</p>
+            </fieldset>
+          </fieldset>
+        </form>
+        </details>
+        <p id="config-message" class="config-message" role="status"></p>
+        <p id="storage-message" class="notice" role="status" hidden></p>
+      </aside>
+
+      <div class="practice-column">
+        <section class="card practice-card" id="practice" aria-labelledby="exercise-heading" tabindex="-1">
+          <div class="practice-topline">
+            <span class="eyebrow">THE EXERCISE</span>
+            <span class="session-status" id="session-status"><span class="status-dot"></span> Ready when you are</span>
+          </div>
+          <div class="exercise-prompt" aria-live="polite" aria-atomic="true">
+            <p class="exercise-kicker" id="exercise-kicker">Listen, then sing</p>
+            <h2 id="exercise-heading">Make room for a new interval.</h2>
+            <p id="exercise-description">Choose your range and start when you're ready.</p>
+          </div>
+
+          <p id="audio-error" class="notice error" role="alert" hidden></p>
+          <div class="transport">
+            <button type="button" class="button primary" id="start"><span aria-hidden="true">▶</span> Start practice</button>
+            <button type="button" class="button secondary" id="stop" hidden>Stop practice</button>
+            <p id="transport-hint">Allow your microphone to get started.</p>
+          </div>
+
+          <div class="note-journey">
+            <div class="note-card reference-card"><span class="note-label">REFERENCE</span><strong id="reference-note">—</strong><span class="note-caption">Listen to this</span></div>
+            <div class="journey-bridge" aria-hidden="true"><span id="direction-arrow">↗</span><small id="semitone-label">THEN SING</small></div>
+            <div class="note-card target-card"><span class="note-label">YOUR TARGET</span><strong id="target-note">—</strong><span class="note-caption">Sing this note</span></div>
+          </div>
+
+          <div class="exercise-controls">
+            <button type="button" class="button secondary" id="replay" disabled><span aria-hidden="true">↻</span> Replay reference</button>
+            <button type="button" class="button subtle" id="play-target" disabled><span aria-hidden="true">♪</span> Play target</button>
+            <button type="button" class="button subtle" id="skip" disabled>Skip <span aria-hidden="true">→</span></button>
+          </div>
+
+          <div class="live-panel" id="live-panel" data-state="idle">
+            <div class="live-heading"><span class="eyebrow">LIVE PITCH</span><span class="input-state" id="input-state">MICROPHONE OFF</span></div>
+            <div class="pitch-reading">
+              <div><strong id="detected-note">—</strong><span id="frequency">Waiting for your voice</span></div>
+              <div class="guidance-block"><strong id="guidance" role="status">Let's warm up</strong><span id="cents">Your pitch will appear here</span></div>
+            </div>
+            <div class="pitch-meter" id="pitch-meter" role="meter" aria-label="Pitch difference from target, in cents" aria-valuemin="-600" aria-valuemax="600" aria-valuenow="0" aria-valuetext="No pitch detected">
+              <div class="tolerance-zone" aria-hidden="true"></div>
+              <div class="center-mark" aria-hidden="true"></div>
+              <div class="needle" id="needle" hidden></div>
+            </div>
+            <div class="meter-labels" aria-hidden="true"><span>TOO LOW</span><span>ON TARGET</span><span>TOO HIGH</span></div>
+            <div class="hold-row"><span id="hold-label">Hold within ±25 cents for 0.5 seconds</span><span id="hold-percent">0%</span></div>
+            <div class="hold-track" id="hold-progress" role="progressbar" aria-label="In-tune hold" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="hold-fill"></span></div>
+          </div>
+
+          <div class="session-footer"><span><span class="success-dot" aria-hidden="true"></span> <strong id="completed-count">0</strong> intervals landed this session</span><span>A4 = 440 Hz</span></div>
+        </section>
+
+        <section class="how-to" aria-labelledby="how-heading">
+          <h2 id="how-heading">Small steps. Stronger instincts.</h2>
+          <div class="steps">
+            <p><span>01</span><strong>Listen</strong>Let the reference note settle.</p>
+            <p><span>02</span><strong>Sing</strong>Move up or down to the target.</p>
+            <p><span>03</span><strong>Land it</strong>Hold steady. The next one follows.</p>
+          </div>
+          <p class="headphone-tip">Headphones recommended. Practice somewhere quiet; sing gently and don't strain.</p>
+        </section>
+      </div>
+    </main>
+    <footer class="page-footer"><span>Built for a little progress, every day.</span><span>No recordings. No uploads. Just you and the next note.</span></footer>
+  </div>
+  <noscript><p class="notice">JavaScript is required for interval practice and on-device microphone processing.</p></noscript>
+</body>
+</html>
