@@ -38,6 +38,26 @@ test("silence, DC offset, quiet input, and nonperiodic noise do not produce note
   assert.equal(detector.detect(noise, 48000), null);
 });
 
+test("diagnostic rejection reasons distinguish quiet input, unreliable periodicity, and valid pitch", () => {
+  const detector = new PitchEstimator();
+  assert.equal(detector.detect(signal(220, 48000, { amplitude: 0.01 }), 48000), null);
+  assert.equal(detector.diagnostics.reason, "below noise floor");
+  assert.ok(detector.diagnostics.rms < detector.rmsThreshold);
+  const samples = signal(220, 48000);
+  const pitch = detector.detect(samples, 48000);
+  assert.ok(pitch);
+  assert.equal(detector.diagnostics.reason, "pitch detected");
+  assert.equal(detector.diagnostics.frequency, pitch.frequency);
+  let seed = 731;
+  const noise = Float32Array.from({ length: 4096 }, () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return (seed / 2 ** 32 - 0.5) * 0.5;
+  });
+  assert.equal(detector.detect(noise, 48000), null);
+  assert.equal(detector.diagnostics.reason, "no reliable periodicity");
+  assert.ok(detector.diagnostics.rms >= detector.rmsThreshold);
+});
+
 test("detuning remains absolute to the target, including wrong intervals/octaves", () => {
   const detector = new PitchEstimator();
   for (const [midi, detune, expected] of [[52, 18, 18], [52, -18, -18], [55, 0, 300], [64, 0, 1200]]) {

@@ -2,7 +2,7 @@ import {
   MIN_NOTE, MAX_NOTE, INTERVALS, loadSettings, saveSettings, noteName,
   midiForFrequency, centsFromTarget, generateExercises, chooseExercise, HoldTracker,
 } from "./lib/music.js";
-import { PracticeAudio, microphoneError } from "./lib/audio.js";
+import { PracticeAudio, microphoneError } from "./lib/audio.js?v=diagnostics-1";
 
 const $ = (id) => document.getElementById(id);
 // Accessing localStorage itself can throw in privacy-restricted contexts.
@@ -20,6 +20,9 @@ let sessionToken = 0;
 let advanceTimer = null;
 let completed = 0;
 let lastGuidance = "";
+let diagnosticTimer = null;
+let lastDiagnostics = null;
+let stopReason = "No session started";
 const hold = new HoldTracker();
 if (window.matchMedia("(max-width: 720px)").matches) $("settings-disclosure").open = false;
 
@@ -153,7 +156,39 @@ function setRunningControls(starting = false) {
   updateConfiguration();
 }
 
-function stopPractice() {
+function renderDiagnostics() {
+  const data = audio?.getDiagnostics() ?? lastDiagnostics;
+  const lines = [`Session: ${phase} | visibility: ${document.visibilityState}`, `Last stop: ${stopReason}`];
+  if (data) {
+    const number = (value, digits = 0) => value === null || !Number.isFinite(value) ? "unavailable" : value.toFixed(digits);
+    const boolean = (value) => value === null ? "unknown" : value ? "yes" : "no";
+    const age = data.frameObservedAt === null ? null : performance.now() - data.frameObservedAt;
+    lines.push(
+      `${audio ? "Current" : "Stopped snapshot"} context: ${data.contextState} | audio clock: ${number(data.contextTime, 2)} s`,
+      `Track: ${data.trackState} | enabled: ${boolean(data.trackEnabled)} | muted: ${boolean(data.trackMuted)}`,
+      `Context rate: ${number(data.sampleRate)} Hz | capture rate: ${number(data.captureSampleRate)} Hz | channels: ${number(data.channelCount)}`,
+      `Raw RMS: ${number(data.rawRms, 6)} | peak: ${number(data.rawPeak, 6)}`,
+      `Detector RMS: ${number(data.detectorRms, 6)} | floor: ${number(data.detectorFloor, 6)}`,
+      `Detector: ${data.detectorOutcome}`,
+      `Frames: ${data.frameCount} | last frame age: ${number(age)} ms`,
+      `Frame gate delta: ${number(data.frameDeadlineDelta)} ms | wall gate delta: ${number(data.wallDeadlineDelta)} ms`,
+      `Frame error: ${data.error ?? "none"}`,
+    );
+  } else {
+    lines.push("Start practice to collect numeric diagnostics.");
+  }
+  $("diagnostics-output").textContent = lines.join("\n");
+}
+
+function pollDiagnostics() {
+  clearInterval(diagnosticTimer);
+  diagnosticTimer = null;
+  renderDiagnostics();
+  if ($("diagnostics-panel").open) diagnosticTimer = setInterval(renderDiagnostics, 500);
+}
+
+function stopPractice(reason = "Stop button") {
+  stopReason = reason;
   sessionToken += 1;
   clearTimeout(advanceTimer);
   advanceTimer = null;
@@ -161,13 +196,15 @@ function stopPractice() {
   audio = null;
   phase = "idle";
   previousAudio?.stop();
+  if (previousAudio) lastDiagnostics = previousAudio.getDiagnostics();
   clearPitch("Ready for another?", "Start when you're comfortable");
   $("hold-label").textContent = "Hold within ±25 cents for 0.5 seconds";
   setRunningControls();
+  renderDiagnostics();
 }
 
 function failAudio(message) {
-  stopPractice();
+  stopPractice(`Audio error: ${message}`);
   showNotice("audio-error", message);
 }
 
@@ -244,12 +281,15 @@ $("start").addEventListener("click", async () => {
   showNotice("audio-error", null);
   const token = ++sessionToken;
   phase = "starting";
+  stopReason = "None since this start";
+  lastDiagnostics = null;
   completed = 0;
   $("completed-count").textContent = "0";
   clearPitch("One moment…", settings.tone === "organ" ? "Loading organ, then requesting microphone" : "Allow microphone access in your browser");
   setRunningControls(true);
   const sessionAudio = new PracticeAudio(onPitch, failAudio, { tone: settings.tone });
   audio = sessionAudio;
+  pollDiagnostics();
   try {
     await sessionAudio.start();
     if (token !== sessionToken) return;
@@ -260,17 +300,23 @@ $("start").addEventListener("click", async () => {
     if (token === sessionToken) failAudio(microphoneError(error));
   }
 });
-$("stop").addEventListener("click", stopPractice);
+$("stop").addEventListener("click", () => stopPractice());
+$("diagnostics-panel").addEventListener("toggle", pollDiagnostics);
 $("replay").addEventListener("click", () => playNote());
 $("play-target").addEventListener("click", () => playNote(true));
 $("skip").addEventListener("click", nextExercise);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && phase !== "idle") {
-    stopPractice();
+    stopPractice("Tab became hidden");
     $("transport-hint").textContent = "Paused while away. Start again when you're ready.";
   }
 });
-window.addEventListener("pagehide", stopPractice);
+window.addEventListener("pagehide", () => {
+  stopPractice("Page hidden");
+  clearInterval(diagnosticTimer);
+  diagnosticTimer = null;
+});
+window.addEventListener("pageshow", pollDiagnostics);
 renderSettings();
 updateConfiguration();
 showStorageNotice(loaded.error);

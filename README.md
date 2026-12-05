@@ -50,6 +50,12 @@ Tests use only Node's built-in runner. They cover legal exercise generation, all
 
 Organ checks additionally cover bundled asset hashes/loop boundaries, actual sample pitch across C2–C6 and loop wraps, extended playback suppression, explicit loading errors, canceled downloads/replay, and the unchanged Original tone fallback.
 
+## On-device microphone diagnostics
+
+Expand **Microphone diagnostics**, start practice, and sing after the reference ends. The panel reports raw RMS/peak, detector RMS and rejection reason, context/track state, sample rates/channels, frame count/age, and playback-gate deltas. It refreshes twice per second while expanded, independently of the pitch animation loop, so stalled frames remain visible. A stopped session retains only its numeric snapshot and stop reason, not audio samples.
+
+For a phone listening failure, wait five seconds after the reference and share the panel values or a screenshot while singing, plus the exact iOS version. Increasing frames with zero input, weak input below the unchanged 0.012 detector floor, and strong input rejected for periodicity can be distinguished without guessing a fix. A negative frame gate delta means that frame was still excluded from scoring. Context/track state and last-stop reason help explain interrupted sessions. This panel makes **no capture, threshold, graph, or scoring changes**; it records/uploads no audio and exposes no device IDs.
+
 ## GitHub Pages
 
 For branch-based hosting, select **Deploy from a branch → interval-trainer → / (root)** in repository **Settings → Pages**. The `.nojekyll` marker serves this static app and its bundled organ assets without Jekyll processing. Pushes to that source branch update the site; `main` does not need to change. Use the public HTTPS URL reported in Pages settings when testing microphone access on iOS.
@@ -60,3 +66,5 @@ Alternatively, the checked-in **Deploy static app to Pages** workflow is **manua
 2. Run the workflow from the Actions tab. It checks the code and deploys the static app files, including organ assets.
 
 All asset/module paths are relative and work under `/interval-trainer/`. No secrets need to be configured. Desktop preview checks do not constitute physical iOS microphone validation.
+
+When publishing coupled module changes, update the release query keys in `index.html`, `app.js`, and `lib/audio.js` together so returning browsers do not mix new code with cached older modules.

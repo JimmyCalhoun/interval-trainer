@@ -134,6 +134,11 @@ select { width: 100%; padding: 11px 9px; color: var(--text); background: #101a33
 .hold-row { display: flex; justify-content: space-between; gap: 8px; font-size: 9px; color: var(--muted); margin-bottom: 8px; }
 .hold-track { height: 4px; background: #ffffff0c; border-radius: 3px; overflow: hidden; }
 .hold-track > span { display: block; height: 100%; width: 0; background: var(--success); }
+.diagnostics-panel { margin-bottom: 24px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: #101a3350; }
+.diagnostics-panel summary { cursor: pointer; font-size: 11px; font-weight: 600; }
+.diagnostics-panel summary span { color: var(--muted); font-size: 9px; margin-left: 8px; font-weight: 400; }
+.diagnostics-panel pre { font-size: 10px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; margin: 13px 0; color: #c4cce0; }
+.diagnostics-panel p { font-size: 10px; line-height: 1.7; color: var(--muted); margin: 0; }
 .transport { display: flex; align-items: center; justify-content: center; gap: 15px; margin: 23px 0; }
 .transport p { color: var(--muted); font-size: 10px; max-width: 170px; line-height: 1.6; margin: 0; }
 .session-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 -30px; padding: 14px 25px; background: #101a3350; border-top: 1px solid var(--border); color: var(--muted); font-size: 9px; }

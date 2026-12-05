@@ -218,3 +218,55 @@ test("stop cancels pending organ downloads before a microphone or voice can star
     assert.equal(audio.voices.size, 0);
   } finally { mocks.restore(); }
 });
+
+test("diagnostics report numeric input, capture state and gate without changing detection", async () => {
+  const stream = fakeStream();
+  stream.track.enabled = true;
+  stream.track.muted = false;
+  stream.track.readyState = "live";
+  stream.track.getSettings = () => ({ sampleRate: 48000, channelCount: 1, deviceId: "private-id" });
+  const mocks = installAudioMocks(async () => stream);
+  try {
+    const pitches = [];
+    const audio = new PracticeAudio((pitch) => pitches.push(pitch), () => {}, { tone: "original" });
+    await audio.start();
+    audio.analyser.getFloatTimeDomainData = (array) => {
+      for (let i = 0; i < array.length; i += 1) array[i] = 0.01 * Math.sin(2 * Math.PI * 220 * i / 48000);
+    };
+    audio.tick(1000);
+    const low = audio.getDiagnostics();
+    assert.equal(low.trackState, "live");
+    assert.equal(low.trackEnabled, true);
+    assert.equal(low.trackMuted, false);
+    assert.equal(low.channelCount, 1);
+    assert.ok(low.rawRms > 0.007 && low.rawRms < 0.008);
+    assert.ok(low.rawPeak > 0.0099);
+    assert.equal(low.detectorOutcome, "below noise floor");
+    assert.equal(pitches.at(-1), null);
+    assert.equal(JSON.stringify(low).includes("private-id"), false);
+    assert.equal(Object.values(low).some((value) => ArrayBuffer.isView(value)), false);
+    audio.suppressedUntil = 2000;
+    audio.tick(1100);
+    const gated = audio.getDiagnostics();
+    assert.equal(gated.detectorOutcome, "playback suppressed");
+    assert.equal(gated.frameDeadlineDelta, -900);
+    assert.equal(gated.frameCount, low.frameCount + 1);
+    stream.track.muted = true;
+    assert.equal(audio.getDiagnostics().trackMuted, true);
+    audio.stop();
+  } finally { mocks.restore(); }
+});
+
+test("frame exceptions remain thrown and visible in diagnostics", async () => {
+  const mocks = installAudioMocks(async () => fakeStream());
+  try {
+    const audio = new PracticeAudio(() => {}, () => {}, { tone: "original" });
+    await audio.start();
+    const frames = audio.getDiagnostics().frameCount;
+    audio.analyser.getFloatTimeDomainData = () => { throw new Error("capture failed"); };
+    assert.throws(() => audio.tick(2000), /capture failed/);
+    assert.equal(audio.getDiagnostics().error, "Error: capture failed");
+    assert.equal(audio.getDiagnostics().frameCount, frames);
+    audio.stop();
+  } finally { mocks.restore(); }
+});
