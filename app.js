@@ -60,7 +60,7 @@ function showStorageNotice(message) {
 
 function renderSettings() {
   const direction = settings.direction === "both" ? "Both directions" : settings.direction === "above" ? "Above" : "Below";
-  $("settings-summary").textContent = `${noteName(settings.lower)}–${noteName(settings.upper)} · ${direction}`;
+  $("settings-summary").textContent = `${noteName(settings.lower)}–${noteName(settings.upper)} · ${direction} · ${settings.tone === "organ" ? "Organ" : "Original tone"}`;
   $("lower").value = settings.lower;
   $("upper").value = settings.upper;
   document.querySelectorAll('input[name="direction"]').forEach((input) => {
@@ -68,6 +68,9 @@ function renderSettings() {
   });
   document.querySelectorAll('input[name="quality"]').forEach((input) => {
     input.checked = input.value === settings.quality;
+  });
+  document.querySelectorAll('input[name="tone"]').forEach((input) => {
+    input.checked = input.value === settings.tone;
   });
   document.querySelectorAll('input[name="interval"]').forEach((input) => {
     input.checked = settings.intervals.includes(input.value);
@@ -98,7 +101,7 @@ function updateConfiguration() {
 
 function renderExercise() {
   const direction = exercise.direction > 0 ? "above" : "below";
-  $("exercise-kicker").textContent = "Listen, then sing";
+  $("exercise-kicker").textContent = `Listen, then sing · ${settings.tone === "organ" ? "Organ" : "Original tone"}`;
   $("exercise-heading").textContent = `Sing a ${exercise.interval.name.toLowerCase()} ${direction}`;
   $("exercise-description").textContent = `From ${noteName(exercise.reference)}, find ${noteName(exercise.target)}. Hold it steady to move on.`;
   $("reference-note").textContent = noteName(exercise.reference);
@@ -142,7 +145,7 @@ function setRunningControls(starting = false) {
   $("stop").hidden = !active;
   for (const id of ["replay", "play-target", "skip"]) $(id).disabled = !active || starting;
   $("session-status").classList.toggle("active", active && !starting);
-  $("session-status").lastChild.textContent = starting ? " Requesting microphone…" : active ? " Practice in progress" : " Ready when you are";
+  $("session-status").lastChild.textContent = starting ? " Preparing audio…" : active ? " Practice in progress" : " Ready when you are";
   $("input-state").textContent = active ? starting ? "CONNECTING" : "LISTENING ON DEVICE" : "MICROPHONE OFF";
   $("transport-hint").textContent = active
     ? "Settings unlock when you stop. Headphones work best."
@@ -228,7 +231,7 @@ $("settings-form").addEventListener("change", () => {
   const form = new FormData($("settings-form"));
   settings = {
     lower: Number(form.get("lower")), upper: Number(form.get("upper")),
-    direction: form.get("direction"), quality: form.get("quality"),
+    direction: form.get("direction"), quality: form.get("quality"), tone: form.get("tone"),
     intervals: form.getAll("interval"),
   };
   showStorageNotice(saveSettings(storage, settings));
@@ -243,9 +246,9 @@ $("start").addEventListener("click", async () => {
   phase = "starting";
   completed = 0;
   $("completed-count").textContent = "0";
-  clearPitch("One moment…", "Allow microphone access in your browser");
+  clearPitch("One moment…", settings.tone === "organ" ? "Loading organ, then requesting microphone" : "Allow microphone access in your browser");
   setRunningControls(true);
-  const sessionAudio = new PracticeAudio(onPitch, failAudio);
+  const sessionAudio = new PracticeAudio(onPitch, failAudio, { tone: settings.tone });
   audio = sessionAudio;
   try {
     await sessionAudio.start();

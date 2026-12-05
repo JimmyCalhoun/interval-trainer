@@ -34,6 +34,14 @@
         <form id="settings-form">
           <fieldset id="settings-fields">
             <legend class="sr-only">Practice settings</legend>
+            <fieldset class="setting-section choice-fieldset">
+              <legend>Reference sound</legend>
+              <div class="segmented two">
+                <label><input type="radio" name="tone" value="organ"><span>Organ</span></label>
+                <label><input type="radio" name="tone" value="original"><span>Original tone</span></label>
+              </div>
+              <p class="field-help">Sampled organ sustains for 2.6 seconds. Stop practice to switch sounds.</p>
+            </fieldset>
             <section class="setting-section">
               <h3>Vocal range</h3>
               <p class="field-help">Both notes stay in your comfortable range.</p>

@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PracticeAudio, microphoneError } from "../lib/audio.js";
+import { frequencyForNote } from "../lib/music.js";
 
-function installAudioMocks(getUserMedia) {
+function installAudioMocks(getUserMedia, fetchSample = null) {
   const originals = new Map();
   const state = { contexts: [], frames: new Map(), nextFrame: 0 };
   const setGlobal = (name, value) => {
@@ -15,10 +16,12 @@ function installAudioMocks(getUserMedia) {
       this.sampleRate = 48000;
       this.currentTime = 0;
       this.destination = {};
+      this.nodes = [];
       state.contexts.push(this);
     }
     async resume() { this.state = "running"; }
     async close() { this.state = "closed"; }
+    async decodeAudioData() { return { duration: 2, sampleRate: 48000 }; }
     createAnalyser() {
       return { fftSize: 0, getFloatTimeDomainData: (array) => array.fill(0) };
     }
@@ -27,18 +30,26 @@ function installAudioMocks(getUserMedia) {
       return this.source;
     }
     createOscillator() {
-      return {
+      const node = {
         frequency: {}, connect() {}, start() {},
-        stop() { this.stopped = true; }, disconnect() { this.disconnected = true; },
+        stop(time) { this.stopped = true; this.stopTime = time; }, disconnect() { this.disconnected = true; },
       };
+      this.nodes.push(node);
+      return node;
+    }
+    createBufferSource() {
+      const node = this.createOscillator();
+      node.playbackRate = {};
+      return node;
     }
     createGain() {
-      return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} };
+      return { gain: { value: 0.45, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} };
     }
   }
   setGlobal("isSecureContext", true);
   setGlobal("navigator", { mediaDevices: { getUserMedia } });
   setGlobal("AudioContext", Context);
+  if (fetchSample) setGlobal("fetch", fetchSample);
   setGlobal("requestAnimationFrame", (fn) => { const id = ++state.nextFrame; state.frames.set(id, fn); return id; });
   setGlobal("cancelAnimationFrame", (id) => state.frames.delete(id));
   return {
@@ -63,7 +74,7 @@ test("start, replay suppression, and stop release microphone, frame loop, synth,
   const mocks = installAudioMocks(async (input) => { constraints = input; return stream; });
   try {
     const errors = [];
-    const audio = new PracticeAudio(() => {}, (error) => errors.push(error));
+    const audio = new PracticeAudio(() => {}, (error) => errors.push(error), { tone: "original" });
     await audio.start();
     assert.deepEqual(constraints.audio, { echoCancellation: false, noiseSuppression: false, autoGainControl: false });
     assert.equal(mocks.state.frames.size, 1);
@@ -75,7 +86,9 @@ test("start, replay suppression, and stop release microphone, frame loop, synth,
     assert.equal(stream.track.stopped, true);
     assert.equal(audio.context.state, "closed");
     assert.equal(audio.source.disconnected, true);
-    assert.equal(voice.oscillator.stopped, true);
+    assert.equal(voice.node.type, "triangle");
+    assert.equal(voice.node.frequency.value, frequencyForNote(48));
+    assert.equal(voice.node.stopped, true);
     assert.equal(audio.voices.size, 0);
     assert.equal(mocks.state.frames.size, 0);
     assert.deepEqual(errors, []);
@@ -93,7 +106,7 @@ test("stop during a pending permission request releases the eventual stream and 
     return new Promise((resolve) => { resolvePermission = resolve; });
   });
   try {
-    const audio = new PracticeAudio(() => assert.fail("Detection should not start"), () => {});
+    const audio = new PracticeAudio(() => assert.fail("Detection should not start"), () => {}, { tone: "original" });
     const starting = audio.start();
     await permissionRequested;
     audio.stop();
@@ -110,7 +123,7 @@ test("microphone disconnection and context suspension are explicit failures", as
   const mocks = installAudioMocks(async () => stream);
   try {
     const errors = [];
-    const audio = new PracticeAudio(() => {}, (error) => errors.push(error));
+    const audio = new PracticeAudio(() => {}, (error) => errors.push(error), { tone: "original" });
     await audio.start();
     stream.track.onended();
     assert.match(errors[0], /disconnected/);
@@ -127,10 +140,81 @@ test("permission, missing-device, busy-device, and unsupported-context errors ar
   assert.match(microphoneError({ name: "NotReadableError" }), /busy/);
   const mocks = installAudioMocks(async () => { throw Object.assign(new Error("blocked"), { name: "NotAllowedError" }); });
   try {
-    const audio = new PracticeAudio(() => {}, () => {});
+    const audio = new PracticeAudio(() => {}, () => {}, { tone: "original" });
     await assert.rejects(audio.start(), { name: "NotAllowedError" });
     audio.stop();
     globalThis.isSecureContext = false;
     await assert.rejects(new PracticeAudio(() => {}, () => {}).start(), /HTTPS or localhost/);
+  } finally { mocks.restore(); }
+});
+
+test("organ loads local assets, tunes and loops a sustained voice, suppresses scoring, and stops replay", async () => {
+  const fetched = [];
+  const mocks = installAudioMocks(async () => fakeStream(), async (url) => {
+    fetched.push(url.pathname);
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) };
+  });
+  try {
+    const audio = new PracticeAudio(() => {}, () => assert.fail("Unexpected audio error"));
+    await audio.start();
+    assert.equal(fetched.length, 4);
+    assert.ok(fetched.every((path) => path.includes("/assets/organ/")));
+    const before = performance.now();
+    audio.play(52);
+    const [voice] = audio.voices;
+    assert.equal(voice.node.loop, true);
+    assert.equal(voice.node.loopStart, 0.8);
+    assert.ok(Math.abs(voice.node.playbackRate.value - frequencyForNote(52) / 130.76) < 1e-10);
+    assert.equal(voice.node.stopTime, 2.63);
+    assert.ok(audio.suppressedUntil >= before + 3000);
+    audio.play(55);
+    assert.equal(voice.node.stopTime, 0.015);
+    voice.node.onended();
+    assert.equal(audio.voices.size, 1);
+    audio.stop();
+    assert.equal(audio.voices.size, 0);
+  } finally { mocks.restore(); }
+});
+
+test("failed organ loading is explicit and Original tone does not fetch samples", async () => {
+  let requests = 0;
+  const mocks = installAudioMocks(async () => fakeStream(), async () => {
+    requests += 1;
+    return { ok: false, status: 404 };
+  });
+  try {
+    const organ = new PracticeAudio(() => {}, () => {});
+    await assert.rejects(organ.start(), /HTTP 404.*Select Original tone/);
+    assert.equal(organ.context.nodes.length, 0);
+    organ.stop();
+    const before = requests;
+    const original = new PracticeAudio(() => {}, () => {}, { tone: "original" });
+    await original.start();
+    original.play(48);
+    assert.equal(requests, before);
+    assert.equal([...original.voices][0].node.stopTime, 0.85);
+    original.stop();
+  } finally { mocks.restore(); }
+});
+
+test("stop cancels pending organ downloads before a microphone or voice can start", async () => {
+  let requested;
+  let microphoneRequests = 0;
+  const requestStarted = new Promise((resolve) => { requested = resolve; });
+  const mocks = installAudioMocks(async () => { microphoneRequests += 1; return fakeStream(); }, async (_url, { signal }) => {
+    requested();
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+    });
+  });
+  try {
+    const audio = new PracticeAudio(() => assert.fail("Detection should not start"), () => {});
+    const starting = audio.start();
+    await requestStarted;
+    audio.stop();
+    await starting;
+    assert.equal(microphoneRequests, 0);
+    assert.equal(audio.context.state, "closed");
+    assert.equal(audio.voices.size, 0);
   } finally { mocks.restore(); }
 });

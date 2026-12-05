@@ -1,0 +1,48 @@
+{
+  "license": "CC0-1.0",
+  "revision": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+  "credit": "Simon Dalzell / Ivy Audio; Versilian Studios LLC",
+  "processing": "100ms onset trim, stereo to mono, low-pass 2:1 decimation, DC removal, level normalization, matched wrap and 40ms crossfade; PCM16 at 22050Hz",
+  "samples": [
+    {
+      "file": "c3.wav",
+      "midi": 48,
+      "frequency": 130.76,
+      "loopStart": 0.8,
+      "loopEnd": 1.7715646258503401,
+      "source": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Organ/Quiet/NT5_Man3Quiet_134_rr1.wav",
+      "sourceSha256": "5906348057006cfa5451a2cb3f02b8cd639d89f9ddf3cc98df3102f5c942cd5a",
+      "sha256": "2962e5cf0cb993e1c51ac932ca779bd39a12e2349eba6f456ae440f01078a6b9"
+    },
+    {
+      "file": "c4.wav",
+      "midi": 60,
+      "frequency": 262.08,
+      "loopStart": 0.8,
+      "loopEnd": 1.82281179138322,
+      "source": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Organ/Quiet/NT5_Man3Quiet_146_rr1.wav",
+      "sourceSha256": "55b246625c8a2fe71c271d2335ba6cc5f12d3cd48cc691aa047197b7f825084f",
+      "sha256": "c0b770de2e7fc9a3b106ab8cd26a97bbcc7d72e0835a2242027d6e4dada297ee"
+    },
+    {
+      "file": "c5.wav",
+      "midi": 72,
+      "frequency": 522.58,
+      "loopStart": 0.8,
+      "loopEnd": 1.8054875283446712,
+      "source": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Organ/Quiet/NT5_Man3Quiet_158_rr1.wav",
+      "sourceSha256": "14f3a97253046b883e9689d9fb5420b9eb69e7b65564e2396b5098f245b0cd10",
+      "sha256": "6c45d96b8e031ba73e458f74c4f689088e29388b231c78e07597e8675f63dcc3"
+    },
+    {
+      "file": "c6.wav",
+      "midi": 84,
+      "frequency": 1047.2,
+      "loopStart": 0.8,
+      "loopEnd": 1.8407256235827665,
+      "source": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/Keys/Organ/Quiet/NT5_Man3Quiet_170_rr1.wav",
+      "sourceSha256": "16c3916dbf17c878d4430fd4c5fe7b15aeb4fd0c568f651d05149b22e72c8bc8",
+      "sha256": "ebe95810e790508545bf01dcaf87be9594edd5e2b59f6f4a6c34aa5ee9ae192b"
+    }
+  ]
+}

@@ -82,6 +82,8 @@ test("saved settings survive round trips; malformed, stale, and blocked storage 
   assert.equal(normalized.direction, "both");
   assert.equal(normalized.quality, "major");
   assert.deepEqual(normalized.intervals, ["P4"]);
+  assert.equal(normalizeSettings({ tone: "invalid" }).tone, "organ");
+  assert.equal(normalizeSettings({ tone: "original" }).tone, "original");
   assert.deepEqual(normalizeSettings({ intervals: [] }).intervals, []);
   const blocked = {
     getItem() { throw new Error("blocked"); },

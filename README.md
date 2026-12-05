@@ -19,12 +19,15 @@ Open **http://localhost:4173** in Chrome, Edge, or Safari. Microphone access req
 - **Major only / Major + minor** filters seconds, thirds, sixths, and sevenths. There is intentionally no minor-only mode. Individual checkboxes narrow the mix. Minor selections are remembered while hidden in major-only mode.
 - Perfect fourth, perfect fifth, perfect octave, and tritone (augmented fourth) are separate choices. All twelve chromatic distances, one through twelve semitones, are available.
 - Defaults focus on major seconds/thirds and perfect fourths/fifths, in both directions, between C3 and C5. Switching to both qualities also exposes the selected minor seconds/thirds.
+- **Organ / Original tone** selects the reference and target sound. Organ is the audition default: sampled pipe organ sustains for 2.6 seconds, with smooth looping and fades. Original tone retains the previous triangle synth and its 0.85-second playback. Stop practice to switch; the choice is saved alongside your settings.
 - Sing a steady vowel. Guidance uses the full pitch difference from the target, **not cents wrapped to the nearest note**. If C3 prompts a major third above (E3), singing G3 correctly says to sing lower.
 - Hold within **±25 cents for 0.5 seconds continuously** to complete an interval. Silence, an out-of-tune frame, or a long gap resets the hold. The next reference plays automatically.
 - Replay the reference, reveal the target by playing it, or skip. The target's note name is always visible. Playback and a short settling period cannot score; **headphones are strongly recommended** to prevent lingering speaker/room echo from being mistaken for singing.
 - Settings are saved in this browser's `localStorage`. Blocked storage produces a visible notice; practice still works for the current visit. An impossible range/interval combination disables Start with an explanation.
 
 Audio stays on your device: no recording, audio uploads, backend, analytics, external fonts, or runtime network dependencies. The microphone, animation loop, and audio context are released when stopping, leaving the page, or hiding the tab. Return to the tab and tap Start to resume. A pending browser permission prompt may need to be dismissed separately.
+
+Organ samples are bundled with the app and loaded from the same origin, only when Organ is selected. Scoring stays disabled for the entire playback plus 0.4 seconds of settling. Load/decode errors are shown explicitly; select **Original tone** to recover, rather than silently substituting a sound. The four WAVs total about 320 KB. Original-source license, credits, processing details, hashes, and loop/tuning provenance are in [assets/organ](assets/organ/README.md). The recordings are freely reusable **CC0**, sourced directly from VSCO 2 Community Edition.
 
 ## Microphone notes
 
@@ -45,12 +48,15 @@ npm test
 
 Tests use only Node's built-in runner. They cover legal exercise generation, all interval distances, quality/direction filtering, impossible settings, persistence failures, absolute target guidance, continuous hold timing, and synthetic pitch signals across the supported range at common sample rates.
 
+Organ checks additionally cover bundled asset hashes/loop boundaries, actual sample pitch across C2–C6 and loop wraps, extended playback suppression, explicit loading errors, canceled downloads/replay, and the unchanged Original tone fallback.
+
 ## GitHub Pages
 
-The checked-in workflow is **manual-only**; local review does not publish or enable deployment. After reviewing and pushing the implementation yourself:
+For branch-based hosting, select **Deploy from a branch → interval-trainer → / (root)** in repository **Settings → Pages**. The `.nojekyll` marker serves this static app and its bundled organ assets without Jekyll processing. Pushes to that source branch update the site; `main` does not need to change. Use the public HTTPS URL reported in Pages settings when testing microphone access on iOS.
 
-1. In repository **Settings → Pages**, choose **GitHub Actions** as the source.
-2. Run **Deploy static app to Pages** from the Actions tab. It checks the code and deploys only the static app files.
-3. Use the deployment URL reported by GitHub. All asset/module paths are relative, so a repository subpath works.
+Alternatively, the checked-in **Deploy static app to Pages** workflow is **manual-only**:
 
-Subsequent deploys also require running the workflow explicitly. No secrets need to be configured.
+1. Choose **GitHub Actions** as the Pages source.
+2. Run the workflow from the Actions tab. It checks the code and deploys the static app files, including organ assets.
+
+All asset/module paths are relative and work under `/interval-trainer/`. No secrets need to be configured. Desktop preview checks do not constitute physical iOS microphone validation.
