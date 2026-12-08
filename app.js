@@ -3,6 +3,7 @@ import {
   midiForFrequency, centsFromTarget, generateExercises, chooseExercise, HoldTracker,
 } from "./lib/music.js";
 import { PracticeAudio, microphoneError } from "./lib/audio.js?v=quiet-voice-1";
+import { SONG_HINTS } from "./lib/hints.js?v=song-hints-1";
 
 const $ = (id) => document.getElementById(id);
 // Accessing localStorage itself can throw in privacy-restricted contexts.
@@ -111,6 +112,34 @@ function renderExercise() {
   $("target-note").textContent = noteName(exercise.target);
   $("direction-arrow").textContent = exercise.direction > 0 ? "↗" : "↘";
   $("semitone-label").textContent = `${exercise.interval.semitones} SEMITONES`;
+  renderHint();
+}
+
+function clearHint() {
+  $("song-hint").hidden = true;
+  $("song-hint").replaceChildren();
+}
+
+function renderHint() {
+  const hint = SONG_HINTS[exercise.interval.id][exercise.direction > 0 ? "above" : "below"];
+  const label = document.createElement("p");
+  label.className = "eyebrow";
+  label.textContent = `SONG HINT · ${exercise.interval.name} ${exercise.direction > 0 ? "up" : "down"}`;
+  const title = document.createElement("h3");
+  title.textContent = hint.song;
+  const cue = document.createElement("p");
+  cue.textContent = hint.cue;
+  const sources = document.createElement("div");
+  for (const [index, url] of hint.sources.entries()) {
+    const source = document.createElement("a");
+    source.textContent = `Reference ${index + 1}`;
+    source.href = url;
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    sources.append(source);
+  }
+  $("song-hint").replaceChildren(label, title, cue, sources);
+  $("song-hint").hidden = false;
 }
 
 function setProgress(progress) {
@@ -189,6 +218,7 @@ function pollDiagnostics() {
 }
 
 function stopPractice(reason = "Stop button") {
+  clearHint();
   stopReason = reason;
   sessionToken += 1;
   clearTimeout(advanceTimer);

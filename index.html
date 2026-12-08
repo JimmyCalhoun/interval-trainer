@@ -7,8 +7,8 @@
   <meta name="description" content="Train your ear and voice with interval singing exercises and private, real-time pitch feedback.">
   <title>Interval Trainer — Find your next note</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2316213e'/%3E%3Cpath d='M18 42V24m14 26V14m14 22V24' stroke='%234ecdc4' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=quiet-voice-1">
-  <script type="module" src="./app.js?v=quiet-voice-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=song-hints-2">
+  <script type="module" src="./app.js?v=song-hints-2"></script>
 </head>
 <body>
   <a class="skip-link" href="#practice">Skip to practice</a>
@@ -107,6 +107,8 @@
             <div class="journey-bridge" aria-hidden="true"><span id="direction-arrow">↗</span><small id="semitone-label">THEN SING</small></div>
             <div class="note-card target-card"><span class="note-label">YOUR TARGET</span><strong id="target-note">—</strong><span class="note-caption">Sing this note</span></div>
           </div>
+
+          <aside class="song-hint" id="song-hint" aria-label="Song interval hint" hidden></aside>
 
           <div class="exercise-controls">
             <button type="button" class="button secondary" id="replay" disabled><span aria-hidden="true">↻</span> Replay reference</button>

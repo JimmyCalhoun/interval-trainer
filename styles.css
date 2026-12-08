@@ -103,6 +103,12 @@ select { width: 100%; padding: 11px 9px; color: var(--text); background: #101a33
 .journey-bridge > span { font-size: 30px; color: var(--accent); font-weight: 300; }
 .journey-bridge small { color: var(--muted); font-size: 8px; letter-spacing: .5px; }
 .exercise-controls { display: flex; justify-content: center; gap: 8px; margin: 19px 0 25px; flex-wrap: wrap; }
+.song-hint { margin: 22px 0 0; padding: 20px; border: 1px solid #4ecdc466; border-left: 4px solid var(--success); border-radius: 12px; background: #4ecdc411; font-size: 14px; line-height: 1.65; }
+.song-hint h3 { margin: 7px 0 8px; color: var(--success); font-size: 22px; line-height: 1.3; letter-spacing: -.4px; }
+.song-hint p { margin: 8px 0; color: var(--text); }
+.song-hint .eyebrow { margin: 0; color: var(--muted); font-size: 9px; }
+.song-hint a { color: var(--muted); font-size: 11px; text-underline-offset: 3px; }
+.song-hint a + a { margin-left: 14px; }
 .button { border-radius: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid transparent; color: var(--text); font-size: 11px; font-weight: 600; transition: background .15s, border-color .15s; }
 .button span { margin-right: 4px; font-size: 14px; }
 .button.secondary { background: #22314f; border-color: #ffffff14; }
